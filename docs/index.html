@@ -5,19 +5,142 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Prepify Tutoring | Personalized SHSAT & Grade 8/9 Test Prep</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style-index.css" />
+  <style>
+    :root {
+      --primary: #16213e;
+      --primary-hover: #0f172a;
+      --dark: #16213e;
+      --bg-light: #f7f6f2;
+      --white: #ffffff;
+      --text: #1f2328;
+      --muted: #57606a;
+      --border: #e2e0d8;
+      --accent-gold: #d4a359;
+    }
+
+    body {
+      background-color: #f7f6f2;
+      color: #1f2328;
+    }
+
+    .navbar {
+      background-color: #ffffff;
+      border-bottom: 1px solid #e2e0d8;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      color: #16213e;
+    }
+
+    .logo span {
+      color: #d4a359;
+    }
+
+    .brand-diamond {
+      color: #d4a359;
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .hero {
+      background: linear-gradient(180deg, #f7f6f2 0%, #efede6 100%);
+      border-bottom: 1px solid #e2e0d8;
+    }
+
+    .badge,
+    .section-tag {
+      background-color: rgba(212, 163, 89, 0.16);
+      color: #8a6220;
+      border: 1px solid rgba(212, 163, 89, 0.35);
+    }
+
+    .btn-primary {
+      background-color: #16213e;
+      border-color: #16213e;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: #0f172a;
+      border-color: #0f172a;
+    }
+
+    .btn-outline {
+      border-color: #16213e;
+      color: #16213e;
+      background-color: transparent;
+    }
+
+    .btn-outline:hover {
+      background-color: #16213e;
+      color: #ffffff;
+    }
+
+    .btn-gold {
+      background-color: #d4a359;
+      border-color: #d4a359;
+      color: #16213e;
+      font-weight: 700;
+    }
+
+    .btn-gold:hover {
+      background-color: #c49246;
+      border-color: #c49246;
+    }
+
+    .hero-card,
+    .card {
+      background-color: #ffffff;
+      border: 1px solid #e2e0d8;
+    }
+
+    .bg-light {
+      background-color: #efede6;
+      border-top: 1px solid #e2e0d8;
+      border-bottom: 1px solid #e2e0d8;
+    }
+
+    .tag {
+      background-color: #f7f6f2;
+      color: #16213e;
+      border: 1px solid #e2e0d8;
+    }
+
+    .about-single {
+      max-width: 780px;
+    }
+
+    .footer {
+      background-color: #16213e;
+      color: #cbd5e1;
+    }
+
+    .footer-links a {
+      color: #e2e0d8;
+    }
+
+    .footer-links a:hover {
+      color: #d4a359;
+    }
+  </style>
 </head>
 <body>
 
   <!-- Navigation Bar -->
   <header class="navbar">
     <div class="container nav-content">
-      <a href="index.html" class="logo">Prep<span>ify</span></a>
+      <a href="index.html" class="logo">
+        <span class="brand-diamond">◆</span> Prep<span>ify</span>
+      </a>
       <nav class="nav-links" id="navLinks">
-        <a href="#about">About Us</a>
-        <a href="#achievements">Achievements</a>
+        <a href="#about">About</a>
         <a href="#programs">Programs</a>
         <a href="#contact">Contact</a>
-        <a href="login.html" class="btn btn-primary nav-btn">Portal Login / Join Class</a>
+        <a href="login.html" class="btn btn-primary nav-btn">Portal Login</a>
       </nav>
       <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle Menu">☰</button>
     </div>
@@ -27,84 +150,48 @@
   <section class="hero">
     <div class="container hero-grid">
       <div class="hero-text">
-        <span class="badge">1-on-1 & Small Group SHSAT Tutoring</span>
-        <h1>Unlock Your Specialized High School Potential With Proven Mentorship</h1>
+        <span class="badge">SHSAT & Grade 8/9 Test Prep</span>
+        <h1>Focused SHSAT Preparation Built Around How You Learn</h1>
         <p>
-          We combine personalized instruction, custom digital SHSAT practice tests, and real-time topic tracking to help Grade 8 and Grade 9 students master Math and ELA.
+          Personalized 1-on-1 mentorship paired with custom digital SHSAT practice tests and topic-by-topic accuracy tracking for Grade 8 and Grade 9 students.
         </p>
         <div class="hero-actions">
           <a href="#contact" class="btn btn-primary">Book a Free Consultation</a>
           <a href="login.html" class="btn btn-outline">Join a Class with Code</a>
         </div>
       </div>
+
       <div class="hero-card">
         <h3>Student & Teacher Portal</h3>
-        <p>Already enrolled? Access your custom SHSAT assignments, adaptive practice exams, and topic analytics.</p>
+        <p>Sign in with your username and passcode—or enter a class join code—to access your assigned SHSAT practice.</p>
         <ul class="portal-perks">
-          <li>✓ Instant student passcode access (no email required)</li>
-          <li>✓ Custom teacher-built SHSAT diagnostics & quizzes</li>
-          <li>✓ Automated scoring & topic-by-topic accuracy tracking</li>
+          <li>✓ Simple username & passcode login (no student email needed)</li>
+          <li>✓ Timed, untimed, and adaptive SHSAT practice simulations</li>
+          <li>✓ Instant grading with topic-level accuracy insights</li>
         </ul>
-        <a href="login.html" class="btn btn-primary full-width">Launch Learning Portal →</a>
+        <a href="login.html" class="btn btn-gold full-width">Launch Learning Portal →</a>
       </div>
     </div>
   </section>
 
-  <!-- Achievements Section -->
-  <section id="achievements" class="achievements">
-    <div class="container">
-      <div class="stats-grid">
-        <div class="stat-item">
-          <h2>+95</h2>
-          <p>Average SHSAT Composite Score Gain</p>
-        </div>
-        <div class="stat-item">
-          <h2>92%</h2>
-          <p>Students Offered Specialized High School Seats</p>
-        </div>
-        <div class="stat-item">
-          <h2>150+</h2>
-          <p>Grade 8 & 9 Students Mentored</p>
-        </div>
-        <div class="stat-item">
-          <h2>100%</h2>
-          <p>Customized SHSAT Study Plans</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- About Us Section -->
+  <!-- About Section -->
   <section id="about" class="section">
-    <div class="container about-grid">
-      <div class="about-content">
-        <span class="section-tag">About Us</span>
-        <h2>Built by Educators Who Care About Real Understanding</h2>
+    <div class="container">
+      <div class="about-single">
+        <span class="section-tag">Our Approach</span>
+        <h2>Clear Thinking Over Memorized Shortcuts</h2>
         <p>
-          Founded to bridge the gap between passive tutoring and active mastery, Prepify focuses on teaching students <em>how</em> to think through multi-step SHSAT problems—not just memorize shortcuts.
-        </p>
-        <p>
-          Every student receives tailored lessons paired with custom digital practice sets built directly by their instructor in our online portal, ensuring homework targets their exact weak topics in Math and ELA.
+          Prepify bridges live instruction with targeted digital practice. Instead of generic worksheets, students work through custom Math and ELA problem sets tailored to their exact weak areas.
         </p>
         <div class="credentials-box">
           <div>
-            <strong>Specialized High School Alumni & Educators</strong>
-            <p>Experienced SHSAT Instructors & Subject Specialists</p>
+            <strong>Targeted SHSAT Curriculum</strong>
+            <p>Full coverage of Grade 8 & Grade 9 Math, Reading Comprehension, and Revising/Editing.</p>
           </div>
           <div>
-            <strong>Flexible Formats</strong>
-            <p>Live Online Sessions & NYC In-Person Availability</p>
+            <strong>Flexible Format</strong>
+            <p>Live online sessions and NYC in-person tutoring paired with 24/7 portal access.</p>
           </div>
-        </div>
-      </div>
-      <div class="testimonials-stack">
-        <div class="card testimonial">
-          <p>"My son's confidence in SHSAT Math and Revising/Editing completely transformed. Having custom practice quizzes assigned right on the portal made studying structured and stress-free."</p>
-          <span>— Sarah M., Parent of Stuyvesant Admit</span>
-        </div>
-        <div class="card testimonial">
-          <p>"My practice score jumped over 100 points in two months. My tutor broke down every question type I missed and made targeted drills just for me."</p>
-          <span>— Daniel K., 8th Grade Student</span>
         </div>
       </div>
     </div>
@@ -114,23 +201,23 @@
   <section id="programs" class="section bg-light">
     <div class="container">
       <div class="section-header">
-        <span class="section-tag">Our Programs</span>
-        <h2>Targeted SHSAT & Grade 8/9 Preparation</h2>
+        <span class="section-tag">Programs</span>
+        <h2>SHSAT & Grade 8/9 Tutoring Tracks</h2>
       </div>
       <div class="programs-grid">
         <div class="card program-card">
           <h3>Grade 8 Full SHSAT Prep</h3>
-          <p>Full-length digital diagnostics, time-management strategies, and targeted question banks for Math, Reading Comprehension, and Revising/Editing.</p>
+          <p>Full-length digital diagnostics, pacing strategies, and targeted question banks for Math, Reading Comprehension, and Revising/Editing.</p>
           <span class="tag">Grade 8</span>
         </div>
         <div class="card program-card">
           <h3>Grade 9 SHSAT Intensive</h3>
-          <p>Advanced algebra, geometry, and complex passage analysis tailored for students retaking the SHSAT for 10th-grade entry.</p>
+          <p>Advanced algebra, geometry, and complex passage analysis tailored for students taking the 9th-grade SHSAT for 10th-grade entry.</p>
           <span class="tag">Grade 9</span>
         </div>
         <div class="card program-card">
-          <h3>Pre-SHSAT Math & ELA Foundations</h3>
-          <p>Building strong study habits, algebraic fluency, and close-reading skills for rising 7th and 8th graders preparing early.</p>
+          <h3>Pre-SHSAT Foundations</h3>
+          <p>Building strong study habits, algebraic fluency, and close-reading skills for rising 7th and 8th graders starting early.</p>
           <span class="tag">Grades 6–7</span>
         </div>
       </div>
@@ -143,10 +230,9 @@
       <div class="contact-info">
         <span class="section-tag">Get Started</span>
         <h2>Schedule a Free 20-Minute Consultation</h2>
-        <p>Tell us about your student's target Specialized High Schools, current grade level, and upcoming test date. We will recommend a tailored SHSAT study plan.</p>
+        <p>Share your student's current grade level, target Specialized High Schools, and goals to map out a tailored study plan.</p>
         <p class="email-note">Prefer email? Reach us at <strong>hello@yourdomain.com</strong></p>
       </div>
-      <!-- Replace action URL with your Formspree or Web3Forms endpoint later -->
       <form class="card contact-form" action="#" method="POST">
         <div class="form-group">
           <label for="parentName">Parent or Student Name</label>
@@ -186,7 +272,6 @@
     </div>
   </footer>
 
-  <!-- Minimal JS for Mobile Menu Toggle -->
   <script>
     const mobileMenuBtn = document.getElementById('mobileMenuBtn');
     const navLinks = document.getElementById('navLinks');
