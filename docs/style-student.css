@@ -686,3 +686,20 @@ body.app-shell[data-theme] .btn-outline {
     grid-template-columns: 1fr;
   }
 }
+
+/* Keep the sidebar logo icon a diamond across all themes */
+.sidebar-logo .brand-diamond,
+body[data-theme] .sidebar-logo .brand-diamond {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  height: auto !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  transform: none !important;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--t-accent, #d4a359);
+}
