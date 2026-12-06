@@ -981,14 +981,22 @@
       let targetAdaptiveCount = meta.adaptiveCount || 20;
       let targetGrade = meta.targetGrade || 'Both';
 
+      const seenQuestionIds = new Set(
+        (studentState.attempts || []).map(a => a.question_id).filter(Boolean)
+      );
+
       if (isAdaptive) {
-        const pool = studentState.questions.filter(q =>
+        const gradePool = studentState.questions.filter(q =>
           targetGrade === 'Both' || q.grades.includes(targetGrade)
         );
-        if (pool.length === 0) {
+        if (gradePool.length === 0) {
           alert('No published questions are available for this adaptive simulation yet.');
           return;
         }
+        // Prefer questions the student has never answered before; fall back to full grade pool only if exhausted
+        const unseenPool = gradePool.filter(q => !seenQuestionIds.has(q.id));
+        const pool = unseenPool.length > 0 ? unseenPool : gradePool;
+
         const sortedByMid = [...pool].sort(
           (a, b) => Math.abs(Number(a.difficulty) - 525) - Math.abs(Number(b.difficulty) - 525)
         );
@@ -1010,6 +1018,7 @@
         isAdaptive,
         targetAdaptiveCount,
         targetGrade,
+        seenIds: seenQuestionIds,
         usedIds: new Set(testQuestions.map(q => q.id)),
         currentDifficulty: Number(testQuestions[0].difficulty) || 525,
         questions: testQuestions,
@@ -1096,18 +1105,23 @@
           ? Math.min(800, t.currentDifficulty + 110)
           : Math.max(300, t.currentDifficulty - 110);
 
-        const pool = studentState.questions.filter(q =>
+        const gradePool = studentState.questions.filter(q =>
           !t.usedIds.has(q.id) && (t.targetGrade === 'Both' || q.grades.includes(t.targetGrade))
         );
-        if (pool.length === 0) {
+        if (gradePool.length === 0) {
           finishActiveTest('completed');
           return;
         }
+        // Only serve questions never seen in past tests; fall back to remaining gradePool only if all unseen questions are used up
+        const unseenPool = gradePool.filter(q => !(t.seenIds && t.seenIds.has(q.id)));
+        const pool = unseenPool.length > 0 ? unseenPool : gradePool;
+
         pool.sort(
           (a, b) => Math.abs(Number(a.difficulty) - t.currentDifficulty) - Math.abs(Number(b.difficulty) - t.currentDifficulty)
         );
         const nextQ = pool[0];
         t.usedIds.add(nextQ.id);
+        if (t.seenIds) t.seenIds.add(nextQ.id);
         t.questions.push(nextQ);
       }
 
