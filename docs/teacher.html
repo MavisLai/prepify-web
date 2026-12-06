@@ -236,6 +236,77 @@
       color: var(--t-text);
       border-color: var(--t-border);
     }
+
+    /* Number Line Interactive Component */
+    .nl-wrapper {
+      background: var(--t-surface, #ffffff);
+      border: 1px solid var(--t-border, #e2e0d8);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+    }
+    .nl-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+    .nl-mode-group {
+      display: inline-flex;
+      gap: 0.4rem;
+    }
+    .nl-mode-btn {
+      padding: 0.35rem 0.7rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--t-border, #d8d6ce);
+      background: var(--t-sub-alt, #f4f3ee);
+      color: var(--t-text, #1f2328);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .nl-mode-btn.active {
+      border-color: var(--t-accent, #16213e);
+      background: var(--t-accent, #16213e);
+      color: var(--t-accent-text, #ffffff);
+    }
+    .nl-svg {
+      width: 100%;
+      height: 115px;
+      display: block;
+      user-select: none;
+      overflow: visible;
+    }
+    .nl-tick-hit {
+      cursor: pointer;
+    }
+    .nl-tick-hit:hover .nl-hover-ring {
+      opacity: 0.35;
+    }
+    .nl-highlight-bar {
+      stroke: var(--t-accent, #16213e);
+      stroke-width: 8;
+      stroke-opacity: 0.38;
+      stroke-linecap: round;
+    }
+    .nl-point-filled {
+      fill: var(--t-accent, #16213e);
+      stroke: var(--t-accent, #16213e);
+      stroke-width: 2.5;
+    }
+    .nl-point-open {
+      fill: var(--t-surface, #ffffff);
+      stroke: var(--t-accent, #16213e);
+      stroke-width: 3;
+    }
+    .topic-image-preview {
+      margin-top: 0.65rem;
+      max-height: 220px;
+      border-radius: 8px;
+      border: 1px solid var(--t-border, #e2e0d8);
+      display: block;
+    }
   </style>
 </head>
 <body class="app-shell">
@@ -283,6 +354,9 @@
       </button>
 
       <span class="sidebar-group-label">CONTENT</span>
+      <button type="button" class="studio-tab" data-target="createTopicPanel">
+        <span class="nav-dot"></span> Create Topic
+      </button>
       <button type="button" class="studio-tab" data-target="questionBankPanel">
         <span class="nav-dot"></span> Question Bank
       </button>
@@ -686,6 +760,53 @@
       </section>
 
       <!-- =========================================================
+           PANEL: CREATE TOPIC
+      ========================================================= -->
+      <section id="createTopicPanel" class="studio-panel hidden">
+        <div class="studio-grid">
+          <div class="card">
+            <h3>Create a New Topic</h3>
+            <p class="card-subtitle">Create custom Math and English topics. Deleting a topic moves its questions to "Topicless".</p>
+            <form id="createTopicForm">
+              <div class="form-group">
+                <label for="newTopicSubject">Subject</label>
+                <select id="newTopicSubject" required>
+                  <option value="Math">Math</option>
+                  <option value="ELA">English (ELA)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="newTopicName">Topic Name</label>
+                <input
+                  type="text"
+                  id="newTopicName"
+                  placeholder="e.g., Linear Inequalities or Main Idea & Theme"
+                  required
+                />
+              </div>
+
+              <button type="submit" class="btn btn-gold full-width">+ Create Topic</button>
+              <p id="topicCreatedMsg" class="settings-saved-msg hidden" style="margin-top:0.65rem;">
+                ✓ Topic added!
+              </p>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>Your Custom Topics</h3>
+            <p class="card-subtitle">Deleting a topic moves all questions under that topic to <strong>Topicless</strong>.</p>
+
+            <h4 style="margin-top:0.75rem; margin-bottom:0.45rem;">Math Topics</h4>
+            <div id="customMathTopicsList" class="stack-list" style="margin-bottom:1.15rem;"></div>
+
+            <h4 style="margin-bottom:0.45rem;">English (ELA) Topics</h4>
+            <div id="customElaTopicsList" class="stack-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
            PANEL 3: QUESTION BANK (SEARCHABLE & FILTERABLE TABLE)
       ========================================================= -->
       <section id="questionBankPanel" class="studio-panel hidden">
@@ -717,6 +838,7 @@
               <option value="hotspot">Hotspot</option>
               <option value="inline_choice">Inline Choice</option>
               <option value="table_grid">Table Grid</option>
+              <option value="number_line">Number Line (Math)</option>
             </select>
             <select id="qbStatusFilter" aria-label="Filter by Status">
               <option value="all">All Status</option>
@@ -802,6 +924,7 @@
                   <option value="hotspot">Hotspot</option>
                   <option value="inline_choice">Inline Choice</option>
                   <option value="table_grid">Table Grid</option>
+                  <option value="number_line" id="numberLineTypeOption">Number Line</option>
                 </select>
               </div>
 
@@ -843,6 +966,13 @@
                   required
                 ></textarea>
                 <small id="promptHelperHint" class="field-hint"></small>
+              </div>
+
+              <div class="form-group" id="topicImageUploadGroup">
+                <label for="qTopicImageInput">Question Image <span class="optional-label">(optional — Math & ELA)</span></label>
+                <input type="file" id="qTopicImageInput" accept="image/*" />
+                <input type="url" id="qTopicImageUrlInput" placeholder="Or paste an image URL..." style="margin-top:0.45rem;" />
+                <img id="qTopicImageThumb" class="topic-image-preview hidden" alt="Question diagram preview" />
               </div>
 
               <div id="dynamicAnswerConfig" class="answer-config-box"></div>
@@ -1064,6 +1194,10 @@
         title: 'Student Results',
         subtitle: 'View individual student test scores, topic accuracy, and missed questions.'
       },
+      createTopicPanel: {
+        title: 'Create Topic',
+        subtitle: 'Create custom Math and English topics or delete existing topics.'
+      },
       questionBankPanel: {
         title: 'Question Bank',
         subtitle: 'Every question in the platform, searchable and filterable.'
@@ -1082,27 +1216,6 @@
       }
     };
 
-    const SUBJECT_TOPICS = {
-      'Math': [
-        'Ratios & Proportions',
-        'Equations & Expressions',
-        'Linear Functions',
-        'Geometry',
-        'Statistics & Probability',
-        'Number Systems',
-        'Inequalities',
-        'Systems of Equations'
-      ],
-      'ELA': [
-        'Reading Comprehension',
-        'Revising/Editing',
-        'Argument & Claim',
-        'Vocabulary in Context',
-        "Author's Purpose",
-        'Textual Evidence'
-      ]
-    };
-
     const QUESTION_TYPE_LABELS = {
       multiple_choice: 'Multiple Choice',
       multiple_response: 'Multiple Response',
@@ -1110,8 +1223,253 @@
       drag_and_drop: 'Drag and Drop',
       hotspot: 'Hotspot',
       inline_choice: 'Inline Choice',
-      table_grid: 'Table Grid'
+      table_grid: 'Table Grid',
+      number_line: 'Number Line'
     };
+
+    const state = {
+      classes: [],
+      students: [],
+      questionBank: [],
+      assignments: [],
+      selectedQuestionIds: new Set(),
+      assignPickedQuestionIds: new Set(),
+      assignTargetMode: 'class',
+      showPreviewExplanation: false,
+      expandedAssignmentId: null
+    };
+
+    const TOPIC_STORAGE_KEY = 'prepify_custom_topics_v1';
+
+    function loadStoredTopics() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(TOPIC_STORAGE_KEY) || 'null');
+        if (parsed && Array.isArray(parsed.Math) && Array.isArray(parsed.ELA)) {
+          return {
+            Math: parsed.Math.map(t => (typeof t === 'string' ? { name: t } : { name: t.name })),
+            ELA: parsed.ELA.map(t => (typeof t === 'string' ? { name: t } : { name: t.name }))
+          };
+        }
+      } catch (e) {}
+      return { Math: [], ELA: [] };
+    }
+
+    function saveStoredTopics(topicsObj) {
+      localStorage.setItem(TOPIC_STORAGE_KEY, JSON.stringify(topicsObj));
+    }
+
+    let CUSTOM_TOPICS = loadStoredTopics();
+    let builderNumberLinePoints = [];
+    let builderNumberLinePointStyle = 'filled';
+    let builderTopicImageDataUrl = '';
+
+    // --- Create Topic Tab Logic ---
+    function renderCustomTopicsLists() {
+      const mathList = document.getElementById('customMathTopicsList');
+      const elaList = document.getElementById('customElaTopicsList');
+
+      mathList.innerHTML = CUSTOM_TOPICS.Math.length > 0
+        ? CUSTOM_TOPICS.Math.map((t, idx) => `
+            <div class="list-item-card">
+              <strong>${t.name}</strong>
+              <button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteCustomTopic('Math', ${idx})">Delete</button>
+            </div>
+          `).join('')
+        : `<p class="item-meta">No Math topics created yet. Add one on the left.</p>`;
+
+      elaList.innerHTML = CUSTOM_TOPICS.ELA.length > 0
+        ? CUSTOM_TOPICS.ELA.map((t, idx) => `
+            <div class="list-item-card">
+              <strong>${t.name}</strong>
+              <button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteCustomTopic('ELA', ${idx})">Delete</button>
+            </div>
+          `).join('')
+        : `<p class="item-meta">No English (ELA) topics created yet. Add one on the left.</p>`;
+    }
+
+    window.deleteCustomTopic = async function(subject, index) {
+      const topicObj = CUSTOM_TOPICS[subject]?.[index];
+      if (!topicObj) return;
+      const deletedName = topicObj.name;
+
+      if (!confirm(`Delete topic "${deletedName}"? All ${subject} questions currently in this topic will be moved to "Topicless".`)) {
+        return;
+      }
+
+      // 1. Remove the topic from custom topics
+      CUSTOM_TOPICS[subject].splice(index, 1);
+      saveStoredTopics(CUSTOM_TOPICS);
+
+      // 2. Move all questions in this subject & deleted topic to "Topicless"
+      const affectedQuestions = state.questionBank.filter(
+        q => q.subject === subject && q.topic === deletedName
+      );
+
+      for (const q of affectedQuestions) {
+        q.topic = 'Topicless';
+        try {
+          if (window.PrepifyTeacherDB?.upsertQuestion) {
+            await window.PrepifyTeacherDB.upsertQuestion(q);
+          }
+        } catch (err) {
+          console.error(`Failed to move question ${q.id} to Topicless:`, err);
+        }
+      }
+
+      renderCustomTopicsLists();
+      populateTopicsForSubject();
+      renderQuestionBankTable();
+      renderAssignQuestionPickerList();
+      renderBankHealth();
+    };
+
+    document.getElementById('createTopicForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const subject = document.getElementById('newTopicSubject').value;
+      const name = document.getElementById('newTopicName').value.trim();
+      if (!name) return;
+
+      if (name.toLowerCase() === 'topicless') {
+        alert('"Topicless" is reserved for questions without an assigned topic.');
+        return;
+      }
+
+      const exists = CUSTOM_TOPICS[subject].some(t => t.name.toLowerCase() === name.toLowerCase());
+      if (exists) {
+        alert(`"${name}" already exists under ${subject}.`);
+        return;
+      }
+
+      CUSTOM_TOPICS[subject].push({ name });
+      saveStoredTopics(CUSTOM_TOPICS);
+      e.target.reset();
+
+      const msg = document.getElementById('topicCreatedMsg');
+      msg.classList.remove('hidden');
+      setTimeout(() => msg.classList.add('hidden'), 2200);
+
+      renderCustomTopicsLists();
+      populateTopicsForSubject();
+      renderBankHealth();
+    });
+
+    // --- Interactive Number Line SVG Renderer ---
+    function getNumberLineTicks(startNum, endNum, numTicks) {
+      const count = Math.max(2, Math.min(41, parseInt(numTicks, 10) || 11));
+      const start = Number.isFinite(Number(startNum)) ? Number(startNum) : -5;
+      const end = Number.isFinite(Number(endNum)) ? Number(endNum) : 5;
+      if (count === 2) return [start, end];
+      const step = (end - start) / (count - 1);
+      const ticks = [];
+      for (let i = 0; i < count; i++) {
+        ticks.push(Number((start + step * i).toFixed(4)));
+      }
+      return ticks;
+    }
+
+    function renderNumberLineSVG({ start, end, ticksCount, endStyle, points, interactiveId }) {
+      const ticks = getNumberLineTicks(start, end, ticksCount);
+      const padX = 42;
+      const width = 620;
+      const lineY = 54;
+      const usableW = width - padX * 2;
+      const markerId = `nlArrow_${interactiveId || 'static'}`;
+      const getX = (idx) => padX + (idx / Math.max(1, ticks.length - 1)) * usableW;
+
+      const mappedPoints = (points || [])
+        .map(pt => {
+          let bestIdx = 0;
+          let bestDist = Infinity;
+          ticks.forEach((tv, idx) => {
+            const d = Math.abs(tv - Number(pt.value));
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = idx;
+            }
+          });
+          return { ...pt, tickIndex: bestIdx, x: getX(bestIdx) };
+        })
+        .slice(0, 2);
+
+      let intervalBarSVG = '';
+      if (mappedPoints.length === 2) {
+        const x1 = Math.min(mappedPoints[0].x, mappedPoints[1].x);
+        const x2 = Math.max(mappedPoints[0].x, mappedPoints[1].x);
+        intervalBarSVG = `<line x1="${x1}" y1="${lineY}" x2="${x2}" y2="${lineY}" class="nl-highlight-bar" />`;
+      }
+
+      const endCapsSVG = endStyle === 'arrows'
+        ? `
+          <defs>
+            <marker id="${markerId}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="currentColor" />
+            </marker>
+          </defs>
+          <line x1="${padX - 16}" y1="${lineY}" x2="${width - padX + 16}" y2="${lineY}"
+                stroke="currentColor" stroke-width="2.5"
+                marker-start="url(#${markerId})" marker-end="url(#${markerId})" />
+        `
+        : `
+          <line x1="${padX}" y1="${lineY}" x2="${width - padX}" y2="${lineY}" stroke="currentColor" stroke-width="2.5" />
+          <circle cx="${padX}" cy="${lineY}" r="4.5" fill="currentColor" />
+          <circle cx="${width - padX}" cy="${lineY}" r="4.5" fill="currentColor" />
+        `;
+
+      const ticksSVG = ticks.map((val, idx) => {
+        const x = getX(idx);
+        const hitAttr = interactiveId
+          ? `class="nl-tick-hit" data-nl-target="${interactiveId}" data-tick-val="${val}"`
+          : '';
+        return `
+          <g ${hitAttr}>
+            <circle cx="${x}" cy="${lineY}" r="13" fill="transparent" />
+            <circle cx="${x}" cy="${lineY}" r="9" fill="currentColor" opacity="0" class="nl-hover-ring" />
+            <line x1="${x}" y1="${lineY - 8}" x2="${x}" y2="${lineY + 8}" stroke="currentColor" stroke-width="2" />
+            <text x="${x}" y="${lineY + 26}" text-anchor="middle" font-size="12" fill="currentColor" font-weight="600">${val}</text>
+          </g>
+        `;
+      }).join('');
+
+      const pointsSVG = mappedPoints.map(pt => `
+        <circle
+          cx="${pt.x}"
+          cy="${lineY}"
+          r="7.5"
+          class="${pt.filled ? 'nl-point-filled' : 'nl-point-open'}"
+          style="pointer-events:none;"
+        />
+      `).join('');
+
+      return `
+        <svg viewBox="0 0 ${width} 105" class="nl-svg" role="img" aria-label="Interactive Number Line">
+          ${endCapsSVG}
+          ${intervalBarSVG}
+          ${ticksSVG}
+          ${pointsSVG}
+        </svg>
+      `;
+    }
+
+    function toggleNumberLinePoint(pointsArray, tickValue, isFilled) {
+      const val = Number(tickValue);
+      const existingIdx = pointsArray.findIndex(p => Math.abs(Number(p.value) - val) < 1e-6);
+
+      if (existingIdx >= 0) {
+        if (pointsArray[existingIdx].filled !== isFilled) {
+          pointsArray[existingIdx].filled = isFilled;
+        } else {
+          pointsArray.splice(existingIdx, 1);
+        }
+        return pointsArray;
+      }
+
+      if (pointsArray.length >= 2) {
+        return pointsArray;
+      }
+
+      pointsArray.push({ value: val, filled: isFilled });
+      return pointsArray;
+    }
 
     const DIFFICULTY_SHORT = {
       '300': { label: 'Very Easy · 300', tier: 'easy' },
@@ -1127,18 +1485,6 @@
       for (let i = 0; i < 6; i++) id += chars[Math.floor(Math.random() * chars.length)];
       return id;
     }
-
-    const state = {
-      classes: [],
-      students: [],
-      questionBank: [],
-      assignments: [],
-      selectedQuestionIds: new Set(),
-      assignPickedQuestionIds: new Set(),
-      assignTargetMode: 'class',
-      showPreviewExplanation: false,
-      expandedAssignmentId: null
-    };
 
     // --- Logout ---
     document.getElementById('logoutBtn').addEventListener('click', async (e) => {
@@ -1457,7 +1803,7 @@
       }
     };
 
-// --- Assigned Tests Management ---
+    // --- Assigned Tests Management ---
     function formatAssignmentDetails(asgn) {
       const rawIds = Array.isArray(asgn.question_ids) ? asgn.question_ids : [];
       const cleanIds = rawIds.filter(
@@ -2320,8 +2666,24 @@
       if (!q) return;
       document.getElementById('editingQuestionId').value = q.id;
       document.getElementById('qSubject').value = q.subject;
+
+      // 1. Populate topics & restore Topicless / saved image / number line points
       populateTopicsForSubject();
-      document.getElementById('qTopic').value = q.topic;
+      const targetTopic = q.topic || 'Topicless';
+      if (!Array.from(qTopicEl.options).some(opt => opt.value === targetTopic)) {
+        qTopicEl.insertAdjacentHTML('afterbegin', `<option value="${targetTopic}">${targetTopic}</option>`);
+      }
+      qTopicEl.value = targetTopic;
+      builderTopicImageDataUrl = q.config?.topicImage || '';
+      const thumb = document.getElementById('qTopicImageThumb');
+      if (builderTopicImageDataUrl) {
+        thumb.src = builderTopicImageDataUrl;
+        thumb.classList.remove('hidden');
+      } else {
+        thumb.classList.add('hidden');
+      }
+      builderNumberLinePoints = (q.config?.correctPoints || []).map(p => ({ ...p }));
+
       document.getElementById('qSubtopic').value = q.subtopic || '';
       document.getElementById('qDifficulty').value = q.difficulty;
       document.getElementById('qType').value = q.type;
@@ -2390,16 +2752,21 @@
           statusTier = 'progress';
         }
 
-        const topicsList = SUBJECT_TOPICS[sec.subject] || [];
-        const topicRowsHTML = topicsList.map(topicName => {
-          const topicCount = publishedOnly.filter(q => q.topic === topicName).length;
-          return `
-            <div class="bh-topic-row">
-              <span class="bh-topic-name">${topicName}</span>
-              <span class="bh-topic-count ${topicCount === 0 ? 'is-zero' : ''}">${topicCount}</span>
-            </div>
-          `;
-        }).join('');
+        const configuredNames = (CUSTOM_TOPICS[sec.subject] || []).map(t => t.name);
+        const existingQuestionTopics = publishedOnly.map(q => q.topic || 'Topicless');
+        const allTopicNames = Array.from(new Set([...configuredNames, ...existingQuestionTopics]));
+
+        const topicRowsHTML = allTopicNames.length > 0
+          ? allTopicNames.map(topicName => {
+              const topicCount = publishedOnly.filter(q => (q.topic || 'Topicless') === topicName).length;
+              return `
+                <div class="bh-topic-row">
+                  <span class="bh-topic-name">${topicName}</span>
+                  <span class="bh-topic-count ${topicCount === 0 ? 'is-zero' : ''}">${topicCount}</span>
+                </div>
+              `;
+            }).join('')
+          : `<p class="item-meta">No topics created for ${sec.subject} yet. Go to <strong>Create Topic</strong> to add topics.</p>`;
 
         return `
           <div class="card bh-card">
@@ -2429,17 +2796,66 @@
     const qTypeEl = document.getElementById('qType');
     const dynamicConfigEl = document.getElementById('dynamicAnswerConfig');
 
-    function populateTopicsForSubject() {
-      const topics = SUBJECT_TOPICS[qSubjectEl.value] || [];
-      qTopicEl.innerHTML = topics.map(t => `<option value="${t}">${t}</option>`).join('');
+    function syncSubjectQuestionTypeConstraints() {
+      const isMath = qSubjectEl.value === 'Math';
+      const nlOpt = document.getElementById('numberLineTypeOption');
+      if (nlOpt) {
+        nlOpt.disabled = !isMath;
+        nlOpt.hidden = !isMath;
+      }
+      if (!isMath && qTypeEl.value === 'number_line') {
+        qTypeEl.value = 'multiple_choice';
+        renderAnswerConfigFields();
+      }
     }
+
+    function populateTopicsForSubject() {
+      const subject = qSubjectEl.value;
+      const list = CUSTOM_TOPICS[subject] || [];
+      const options = list.map(t => `<option value="${t.name}">${t.name}</option>`);
+      options.push(`<option value="Topicless">Topicless</option>`);
+      qTopicEl.innerHTML = options.join('');
+      syncSubjectQuestionTypeConstraints();
+    }
+
+    document.getElementById('qTopicImageInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        builderTopicImageDataUrl = reader.result;
+        const thumb = document.getElementById('qTopicImageThumb');
+        thumb.src = builderTopicImageDataUrl;
+        thumb.classList.remove('hidden');
+        renderLivePreview();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('qTopicImageUrlInput').addEventListener('input', (e) => {
+      const url = e.target.value.trim();
+      const thumb = document.getElementById('qTopicImageThumb');
+      if (url) {
+        builderTopicImageDataUrl = url;
+        thumb.src = url;
+        thumb.classList.remove('hidden');
+      } else {
+        builderTopicImageDataUrl = '';
+        thumb.classList.add('hidden');
+      }
+      renderLivePreview();
+    });
+
+    qTopicEl.addEventListener('change', renderLivePreview);
 
     function renderAnswerConfigFields() {
       const type = qTypeEl.value;
       const hintEl = document.getElementById('promptHelperHint');
       hintEl.textContent = type === 'inline_choice'
         ? 'Use [blank1] and [blank2] in your prompt where dropdown menus should appear.'
-        : '';
+        : type === 'number_line'
+          ? 'Configure the number line below, then click ticks on the preview to set up to 2 target points.'
+          : '';
 
       if (type === 'multiple_choice' || type === 'multiple_response') {
         const inputType = type === 'multiple_choice' ? 'radio' : 'checkbox';
@@ -2500,6 +2916,58 @@
             `).join('')}
           </div>
         `;
+      } else if (type === 'number_line') {
+        dynamicConfigEl.innerHTML = `
+          <span class="config-section-title">Number Line Configuration (Math Only)</span>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="nlStartInput">Start Number</label>
+              <input type="number" id="nlStartInput" step="any" value="-5" required />
+            </div>
+            <div class="form-group">
+              <label for="nlEndInput">End Number</label>
+              <input type="number" id="nlEndInput" step="any" value="5" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="nlTicksInput">Number of Ticks (2–41)</label>
+              <input type="number" id="nlTicksInput" min="2" max="41" value="11" required />
+            </div>
+            <div class="form-group">
+              <label for="nlEndStyleSelect">Line Ends</label>
+              <select id="nlEndStyleSelect">
+                <option value="arrows">Arrows (↔)</option>
+                <option value="circles">Circles (●—●)</option>
+              </select>
+            </div>
+          </div>
+          <div class="nl-toolbar" style="margin-top:0.35rem;">
+            <div class="nl-mode-group">
+              <button type="button" class="nl-mode-btn ${builderNumberLinePointStyle === 'filled' ? 'active' : ''}" id="nlSetFilledBtn">
+                ● Filled Point
+              </button>
+              <button type="button" class="nl-mode-btn ${builderNumberLinePointStyle === 'open' ? 'active' : ''}" id="nlSetOpenBtn">
+                ○ Unfilled Point
+              </button>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="nlClearPointsBtn">Clear Points (${builderNumberLinePoints.length}/2)</button>
+          </div>
+          <small class="field-hint">Click ticks on the Live Student Preview below to place the correct point(s) (max 2).</small>
+        `;
+
+        document.getElementById('nlSetFilledBtn').addEventListener('click', () => {
+          builderNumberLinePointStyle = 'filled';
+          renderAnswerConfigFields();
+        });
+        document.getElementById('nlSetOpenBtn').addEventListener('click', () => {
+          builderNumberLinePointStyle = 'open';
+          renderAnswerConfigFields();
+        });
+        document.getElementById('nlClearPointsBtn').addEventListener('click', () => {
+          builderNumberLinePoints = [];
+          renderAnswerConfigFields();
+        });
       }
       renderLivePreview();
     }
@@ -2547,6 +3015,22 @@
             correctCol: parseInt(document.querySelector(`input[name="gridCorrect_${r}"]:checked`)?.value || '0', 10)
           }))
         };
+      } else if (type === 'number_line') {
+        const start = parseFloat(document.getElementById('nlStartInput')?.value ?? '-5');
+        const end = parseFloat(document.getElementById('nlEndInput')?.value ?? '5');
+        const ticksCount = parseInt(document.getElementById('nlTicksInput')?.value ?? '11', 10);
+        const endStyle = document.getElementById('nlEndStyleSelect')?.value || 'arrows';
+        config = {
+          start: Number.isFinite(start) ? start : -5,
+          end: Number.isFinite(end) ? end : 5,
+          ticksCount: Math.max(2, Math.min(41, ticksCount || 11)),
+          endStyle,
+          correctPoints: builderNumberLinePoints.map(p => ({ value: Number(p.value), filled: Boolean(p.filled) }))
+        };
+      }
+
+      if (builderTopicImageDataUrl) {
+        config.topicImage = builderTopicImageDataUrl;
       }
 
       const existingId = document.getElementById('editingQuestionId').value;
@@ -2555,7 +3039,7 @@
         subject: qSubjectEl.value,
         grades,
         type,
-        topic: qTopicEl.value,
+        topic: qTopicEl.value || 'Topicless',
         subtopic: document.getElementById('qSubtopic').value.trim(),
         difficulty: document.getElementById('qDifficulty').value,
         status,
@@ -2567,9 +3051,35 @@
       };
     }
 
-    function buildQuestionPreviewHTML(q) {
+    function buildQuestionPreviewHTML(q, interactiveId = 'builder_preview') {
+      const imageHeaderHTML = q.config?.topicImage
+        ? `<img src="${q.config.topicImage}" alt="Question diagram" class="topic-image-preview" style="margin-bottom:1rem;" />`
+        : '';
+
+      if (q.type === 'number_line') {
+        const pts = q.config?.correctPoints || [];
+        return `
+          ${imageHeaderHTML}
+          <p class="preview-prompt-text">${q.prompt}</p>
+          <div class="nl-wrapper">
+            <div class="nl-toolbar">
+              <span class="item-meta">Points placed: <strong>${pts.length} / 2</strong> (click a tick to add/remove)</span>
+            </div>
+            ${renderNumberLineSVG({
+              start: q.config?.start ?? -5,
+              end: q.config?.end ?? 5,
+              ticksCount: q.config?.ticksCount ?? 11,
+              endStyle: q.config?.endStyle || 'arrows',
+              points: pts,
+              interactiveId
+            })}
+          </div>
+        `;
+      }
+
       if (q.type === 'multiple_choice' || q.type === 'multiple_response') {
         return `
+          ${imageHeaderHTML}
           <p class="preview-prompt-text">${q.prompt}</p>
           <div class="preview-options">
             ${q.config.options.map((opt, idx) => {
@@ -2583,12 +3093,14 @@
       }
       if (q.type === 'fill_in_blank') {
         return `
+          ${imageHeaderHTML}
           <p class="preview-prompt-text">${q.prompt}</p>
           <input type="text" disabled placeholder="Student types answer here (Accepted: ${q.config.acceptedAnswers})" style="width:100%; padding:0.65rem;" />
         `;
       }
       if (q.type === 'drag_and_drop') {
         return `
+          ${imageHeaderHTML}
           <p class="preview-prompt-text">${q.prompt}</p>
           <div class="dnd-preview-wrap">
             <div class="dnd-chips">${q.config.items.map(it => `<div class="dnd-chip">${it}</div>`).join('')}</div>
@@ -2598,6 +3110,7 @@
       }
       if (q.type === 'hotspot') {
         return `
+          ${imageHeaderHTML}
           <p class="preview-prompt-text">${q.prompt}</p>
           <div class="hotspot-preview-box">
             <div class="hotspot-placeholder">Interactive Diagram Canvas</div>
@@ -2609,9 +3122,10 @@
         const htmlPrompt = q.prompt
           .replace('[blank1]', `<select class="inline-select">${q.config.blank1.choices.map(c => `<option>${c}</option>`).join('')}</select>`)
           .replace('[blank2]', `<select class="inline-select">${q.config.blank2.choices.map(c => `<option>${c}</option>`).join('')}</select>`);
-        return `<p class="preview-prompt-text">${htmlPrompt}</p>`;
+        return `${imageHeaderHTML}<p class="preview-prompt-text">${htmlPrompt}</p>`;
       }
       return `
+        ${imageHeaderHTML}
         <p class="preview-prompt-text">${q.prompt}</p>
         <table class="preview-grid-table">
           <thead><tr><th>Statement</th><th>True</th><th>False</th></tr></thead>
@@ -2621,6 +3135,21 @@
         </table>
       `;
     }
+
+    document.getElementById('livePreviewCanvas').addEventListener('click', (e) => {
+      const tickEl = e.target.closest('.nl-tick-hit');
+      if (!tickEl || qTypeEl.value !== 'number_line') return;
+
+      const tickVal = parseFloat(tickEl.dataset.tickVal);
+      if (builderNumberLinePoints.length >= 2 &&
+          !builderNumberLinePoints.some(p => Math.abs(Number(p.value) - tickVal) < 1e-6)) {
+        alert('Maximum of 2 points allowed on the number line. Click an existing point to remove it first.');
+        return;
+      }
+
+      toggleNumberLinePoint(builderNumberLinePoints, tickVal, builderNumberLinePointStyle === 'filled');
+      renderAnswerConfigFields();
+    });
 
     function renderLivePreview() {
       const draftItem = collectBuilderQuestion('Draft');
@@ -2657,6 +3186,9 @@
     function resetQuestionForm() {
       document.getElementById('createQuestionForm').reset();
       document.getElementById('editingQuestionId').value = '';
+      builderNumberLinePoints = [];
+      builderTopicImageDataUrl = '';
+      document.getElementById('qTopicImageThumb').classList.add('hidden');
       populateTopicsForSubject();
       renderAnswerConfigFields();
     }
@@ -2814,6 +3346,7 @@
     }
 
     function renderAll() {
+      renderCustomTopicsLists();
       renderClassesAndRoster();
       renderRosterTab();
       renderAssignTestPanel();
