@@ -156,6 +156,14 @@
     body[data-theme="dracula"] .studio-tab.active .nav-dot {
       background-color: #bd93f9 !important;
       box-shadow: 0 0 0 3px rgba(189, 147, 249, 0.25) !important;
+
+    body[data-theme="kawaii"] .sidebar-logo,
+    body[data-theme="kawaii"] .sidebar-profile strong,
+    body[data-theme="kawaii"] .studio-tab,
+    body[data-theme="kawaii"] .sidebar-switch-btn {
+      color: var(--t-text);
+      border-color: var(--t-border);
+    }
     }
   </style>
 </head>
@@ -361,6 +369,33 @@
                   <i style="background:#d4d2d1;"></i>
                 </span>
               </button>
+
+              <button type="button" class="mt-theme-card" data-theme-value="dark_green">
+                <span class="mt-theme-name">dark green</span>
+                <span class="mt-swatches">
+                  <i style="background:#131c17;"></i>
+                  <i style="background:#52b788;"></i>
+                  <i style="background:#d8e6de;"></i>
+                </span>
+              </button>
+
+              <button type="button" class="mt-theme-card" data-theme-value="kawaii">
+                <span class="mt-theme-name">kawaii</span>
+                <span class="mt-swatches">
+                  <i style="background:#fff0f5;"></i>
+                  <i style="background:#e05780;"></i>
+                  <i style="background:#4a2535;"></i>
+                </span>
+              </button>
+
+              <button type="button" class="mt-theme-card" data-theme-value="sea">
+                <span class="mt-theme-name">sea</span>
+                <span class="mt-swatches">
+                  <i style="background:#0d192b;"></i>
+                  <i style="background:#38bdf8;"></i>
+                  <i style="background:#e2ecf7;"></i>
+                </span>
+              </button>
             </div>
           </div>
         </div>
@@ -473,6 +508,45 @@
         '--t-accent': '#ceb18d',
         '--t-accent-text': '#14120f',
         '--t-dot': '#ceb18d'
+      },
+      dark_green: {
+        '--t-bg': '#131c17',
+        '--t-surface': '#19241e',
+        '--t-sub-alt': '#213028',
+        '--t-sidebar': '#0e1511',
+        '--t-sidebar-active': '#273a30',
+        '--t-border': '#2e4438',
+        '--t-text': '#d8e6de',
+        '--t-sub': '#7f9b8b',
+        '--t-accent': '#52b788',
+        '--t-accent-text': '#0e1511',
+        '--t-dot': '#52b788'
+      },
+      kawaii: {
+        '--t-bg': '#fff0f5',
+        '--t-surface': '#ffffff',
+        '--t-sub-alt': '#ffe3ed',
+        '--t-sidebar': '#ffd1e3',
+        '--t-sidebar-active': '#ffb8d4',
+        '--t-border': '#f4bdd3',
+        '--t-text': '#4a2535',
+        '--t-sub': '#9c667d',
+        '--t-accent': '#e05780',
+        '--t-accent-text': '#ffffff',
+        '--t-dot': '#e05780'
+      },
+      sea: {
+        '--t-bg': '#0d192b',
+        '--t-surface': '#132238',
+        '--t-sub-alt': '#192d4a',
+        '--t-sidebar': '#091220',
+        '--t-sidebar-active': '#1f385c',
+        '--t-border': '#24416b',
+        '--t-text': '#e2ecf7',
+        '--t-sub': '#7d98bd',
+        '--t-accent': '#38bdf8',
+        '--t-accent-text': '#091220',
+        '--t-dot': '#38bdf8'
       }
     };
 
