@@ -972,7 +972,17 @@
                 <label for="qTopicImageInput">Question Image <span class="optional-label">(optional — Math & ELA)</span></label>
                 <input type="file" id="qTopicImageInput" accept="image/*" />
                 <input type="url" id="qTopicImageUrlInput" placeholder="Or paste an image URL..." style="margin-top:0.45rem;" />
-                <img id="qTopicImageThumb" class="topic-image-preview hidden" alt="Question diagram preview" />
+                <div id="qTopicImagePreviewWrap" class="hidden" style="margin-top:0.65rem;">
+                  <img id="qTopicImageThumb" class="topic-image-preview" style="margin-top:0;" alt="Question diagram preview" />
+                  <button
+                    type="button"
+                    id="removeTopicImageBtn"
+                    class="btn btn-danger-outline btn-sm"
+                    style="margin-top:0.45rem;"
+                  >
+                    ✕ Remove Image
+                  </button>
+                </div>
               </div>
 
               <div id="dynamicAnswerConfig" class="answer-config-box"></div>
@@ -2676,11 +2686,15 @@
       qTopicEl.value = targetTopic;
       builderTopicImageDataUrl = q.config?.topicImage || '';
       const thumb = document.getElementById('qTopicImageThumb');
+      const previewWrap = document.getElementById('qTopicImagePreviewWrap');
+      document.getElementById('qTopicImageInput').value = '';
+      document.getElementById('qTopicImageUrlInput').value = builderTopicImageDataUrl.startsWith('http') ? builderTopicImageDataUrl : '';
       if (builderTopicImageDataUrl) {
         thumb.src = builderTopicImageDataUrl;
-        thumb.classList.remove('hidden');
+        previewWrap.classList.remove('hidden');
       } else {
-        thumb.classList.add('hidden');
+        thumb.src = '';
+        previewWrap.classList.add('hidden');
       }
       builderNumberLinePoints = (q.config?.correctPoints || []).map(p => ({ ...p }));
 
@@ -2818,15 +2832,26 @@
       syncSubjectQuestionTypeConstraints();
     }
 
+    function clearBuilderTopicImage() {
+      builderTopicImageDataUrl = '';
+      document.getElementById('qTopicImageInput').value = '';
+      document.getElementById('qTopicImageUrlInput').value = '';
+      document.getElementById('qTopicImageThumb').src = '';
+      document.getElementById('qTopicImagePreviewWrap').classList.add('hidden');
+      renderLivePreview();
+    }
+
+    document.getElementById('removeTopicImageBtn').addEventListener('click', clearBuilderTopicImage);
+
     document.getElementById('qTopicImageInput').addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         builderTopicImageDataUrl = reader.result;
-        const thumb = document.getElementById('qTopicImageThumb');
-        thumb.src = builderTopicImageDataUrl;
-        thumb.classList.remove('hidden');
+        document.getElementById('qTopicImageUrlInput').value = '';
+        document.getElementById('qTopicImageThumb').src = builderTopicImageDataUrl;
+        document.getElementById('qTopicImagePreviewWrap').classList.remove('hidden');
         renderLivePreview();
       };
       reader.readAsDataURL(file);
@@ -2835,13 +2860,16 @@
     document.getElementById('qTopicImageUrlInput').addEventListener('input', (e) => {
       const url = e.target.value.trim();
       const thumb = document.getElementById('qTopicImageThumb');
+      const previewWrap = document.getElementById('qTopicImagePreviewWrap');
       if (url) {
         builderTopicImageDataUrl = url;
+        document.getElementById('qTopicImageInput').value = '';
         thumb.src = url;
-        thumb.classList.remove('hidden');
+        previewWrap.classList.remove('hidden');
       } else {
         builderTopicImageDataUrl = '';
-        thumb.classList.add('hidden');
+        thumb.src = '';
+        previewWrap.classList.add('hidden');
       }
       renderLivePreview();
     });
@@ -3188,7 +3216,8 @@
       document.getElementById('editingQuestionId').value = '';
       builderNumberLinePoints = [];
       builderTopicImageDataUrl = '';
-      document.getElementById('qTopicImageThumb').classList.add('hidden');
+      document.getElementById('qTopicImageThumb').src = '';
+      document.getElementById('qTopicImagePreviewWrap').classList.add('hidden');
       populateTopicsForSubject();
       renderAnswerConfigFields();
     }
