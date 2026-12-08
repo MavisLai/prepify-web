@@ -97,16 +97,19 @@
     const [
       { data: questionRows, error: qErr },
       { data: attemptRows, error: attErr },
-      { data: assignmentRows, error: assignErr }
+      { data: assignmentRows, error: assignErr },
+      { data: flagRows, error: flagErr }
     ] = await Promise.all([
       sb.from('questions').select('*').eq('status', 'Published').order('created_at', { ascending: false }),
       sb.from('student_attempts').select('*, questions(topic, subject, prompt)').eq('student_id', studentSession.id).order('created_at', { ascending: false }),
-      sb.from('assignments').select('*').order('created_at', { ascending: false })
+      sb.from('assignments').select('*').order('created_at', { ascending: false }),
+      sb.from('question_flags').select('*, questions(id, subject, topic, prompt)').eq('student_id', studentSession.id).order('created_at', { ascending: false })
     ]);
 
     if (qErr) throw qErr;
     if (attErr) throw attErr;
     if (assignErr) throw assignErr;
+    if (flagErr) throw flagErr;
 
     const questions = (questionRows || []).map(q => ({
       id: q.id,
@@ -230,6 +233,7 @@
       attempts,
       assignments: activeAssignments,
       completedAssignments,
+      flags: flagRows || [],
       stats: {
         totalAnswered,
         correctCount,
@@ -280,10 +284,29 @@
     return cls;
   }
 
+  async function submitQuestionFlag({ studentId, questionId, assignmentId = null, issueText }) {
+    const sb = getClient();
+    const { data, error } = await sb
+      .from('question_flags')
+      .insert([{
+        student_id: studentId,
+        question_id: questionId,
+        assignment_id: assignmentId,
+        issue_text: String(issueText || '').trim(),
+        status: 'pending'
+      }])
+      .select('*, questions(id, subject, topic, prompt)')
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
   window.PrepifyStudentDB = {
     initStudentSession,
     loadStudentWorkspace,
     recordAttempt,
-    joinClassByCode
+    joinClassByCode,
+    submitQuestionFlag
   };
 })();

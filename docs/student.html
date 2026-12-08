@@ -117,6 +117,7 @@
       padding-bottom: 1rem;
       border-bottom: 1px solid var(--t-border, #e2e0d8);
     }
+
     .runner-nav-footer {
       display: flex;
       justify-content: space-between;
@@ -195,6 +196,9 @@
       <button type="button" class="studio-tab" data-target="myProgressPanel">
         <span class="nav-dot"></span> My Progress
       </button>
+      <button type="button" class="studio-tab" data-target="flaggedQuestionsPanel">
+        <span class="nav-dot"></span> Flagged Questions
+      </button>
 
       <span class="sidebar-group-label">PREFERENCES</span>
       <button type="button" class="studio-tab" data-target="studentSettingsPanel">
@@ -250,6 +254,7 @@
             </div>
             <div style="display:flex; align-items:center; gap:0.65rem;">
               <span id="runnerTimerBadge" class="test-timer-pill hidden">⏱ 00:00</span>
+              <button type="button" class="btn btn-outline btn-sm" id="flagCurrentQuestionBtn">⚑ Flag Problem</button>
               <button type="button" class="btn btn-outline btn-sm" id="exitTestBtn">Exit Test</button>
             </div>
           </div>
@@ -308,6 +313,22 @@
             Topics where you have the lowest accuracy appear at the top so you know what to review first.
           </p>
           <div id="lowestAccuracyTopicsList" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           PANEL: FLAGGED QUESTIONS
+      ========================================================= -->
+      <section id="flaggedQuestionsPanel" class="studio-panel hidden">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+            <h3>My Flagged Questions</h3>
+            <span class="tag" id="studentFlagsCountBadge">0 flagged</span>
+          </div>
+          <p class="card-subtitle">
+            Track issues you reported during tests and view responses from your teacher.
+          </p>
+          <div id="studentFlagsList" class="stack-list"></div>
         </div>
       </section>
 
@@ -418,6 +439,30 @@
     </div>
   </div>
 
+  <!-- Flag Question Modal -->
+  <div id="flagQuestionModal" class="exit-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="flagModalTitle">
+    <div class="exit-modal-box">
+      <span class="badge">Report an Issue</span>
+      <h3 id="flagModalTitle" style="margin-top:0.55rem;">Flag This Question</h3>
+      <p id="flagModalPromptPreview" class="item-meta" style="margin-top:0.35rem; line-height:1.45;"></p>
+      <form id="flagQuestionForm" style="margin-top:0.85rem;">
+        <div class="form-group">
+          <label for="flagIssueTextarea">What mistake or issue did you notice?</label>
+          <textarea
+            id="flagIssueTextarea"
+            rows="4"
+            placeholder="e.g., None of the answer choices match the calculation, or there is a typo in the prompt..."
+            required
+          ></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:0.65rem; margin-top:1rem;">
+          <button type="button" class="btn btn-outline" id="cancelFlagModalBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submitFlagBtn">Submit Flag</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="gradebook/js/supabase-client.js"></script>
   <script src="gradebook/js/auth.js"></script>
@@ -436,6 +481,10 @@
       studentSettingsPanel: {
         title: 'Settings',
         subtitle: 'Manage your class enrollment and color theme.'
+      },
+      flaggedQuestionsPanel: {
+        title: 'Flagged Questions',
+        subtitle: 'See the questions you flagged, your notes, and teacher responses.'
       }
     };
 
@@ -444,6 +493,7 @@
       questions: [],
       attempts: [],
       assignments: [],
+      flags: [],
       completedAssignments: [],
       stats: {
         totalAnswered: 0,
@@ -1242,6 +1292,116 @@
       }
     });
 
+    function renderStudentFlagsTab() {
+      const listEl = document.getElementById('studentFlagsList');
+      const badgeEl = document.getElementById('studentFlagsCountBadge');
+      const flags = studentState.flags || [];
+
+      badgeEl.textContent = `${flags.length} flagged`;
+
+      if (flags.length === 0) {
+        listEl.innerHTML = `<p class="item-meta">You haven't flagged any questions yet. If you spot a mistake during a test, click <strong>⚑ Flag Problem</strong>.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = flags.map(f => {
+        const q = f.questions || {};
+        const status = (f.status || 'pending').toLowerCase();
+        const statusLabel = status === 'accepted'
+          ? 'Accepted'
+          : status === 'rejected'
+            ? 'Rejected'
+            : 'Pending Response';
+        const statusPillClass = status === 'accepted'
+          ? 'pill-math'
+          : status === 'rejected'
+            ? 'pill-diff-hard'
+            : 'pill-ela';
+
+        const teacherNoteHTML = (status === 'accepted' && f.teacher_note && f.teacher_note.trim())
+          ? `
+            <div style="margin-top:0.65rem; padding:0.65rem 0.85rem; border-radius:8px; border-left:3px solid var(--t-accent, #16213e); background:var(--t-surface, #ffffff);">
+              <strong style="font-size:0.85rem;">Teacher Note:</strong>
+              <p style="margin:0.25rem 0 0; font-size:0.9rem; line-height:1.45;">${f.teacher_note}</p>
+            </div>
+          `
+          : '';
+
+        const dateStr = f.created_at ? new Date(f.created_at).toLocaleDateString() : '';
+
+        return `
+          <div class="list-item-card" style="display:block;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem; margin-bottom:0.4rem;">
+              <div style="display:flex; flex-wrap:wrap; gap:0.35rem; align-items:center;">
+                ${q.subject ? `<span class="tag">${q.subject}</span>` : ''}
+                ${q.topic ? `<span class="tag">${q.topic}</span>` : ''}
+                ${dateStr ? `<span class="item-meta">Flagged ${dateStr}</span>` : ''}
+              </div>
+              <span class="qb-pill ${statusPillClass}">${statusLabel}</span>
+            </div>
+
+            <p style="margin:0.35rem 0 0.55rem; font-weight:600; line-height:1.45;">
+              ${q.prompt || 'Question #' + f.question_id}
+            </p>
+
+            <div style="padding:0.55rem 0.75rem; border-radius:8px; background:var(--t-surface, #ffffff); border:1px solid var(--t-border, #e2e0d8);">
+              <span class="item-meta" style="display:block; margin-bottom:0.2rem;">What you wrote:</span>
+              <p style="margin:0; font-size:0.92rem; line-height:1.45;">${f.issue_text}</p>
+            </div>
+
+            ${teacherNoteHTML}
+          </div>
+        `;
+      }).join('');
+    }
+
+    const flagModalEl = document.getElementById('flagQuestionModal');
+    document.getElementById('flagCurrentQuestionBtn').addEventListener('click', () => {
+      const t = studentState.activeTest;
+      if (!t) return;
+      const q = t.questions[t.currentIndex];
+      if (!q) return;
+
+      document.getElementById('flagModalPromptPreview').textContent = q.prompt;
+      document.getElementById('flagIssueTextarea').value = '';
+      flagModalEl.classList.remove('hidden');
+    });
+
+    document.getElementById('cancelFlagModalBtn').addEventListener('click', () => {
+      flagModalEl.classList.add('hidden');
+    });
+
+    document.getElementById('flagQuestionForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const t = studentState.activeTest;
+      if (!t) return;
+      const q = t.questions[t.currentIndex];
+      const issueText = document.getElementById('flagIssueTextarea').value.trim();
+      if (!q || !issueText) return;
+
+      const btn = document.getElementById('submitFlagBtn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+
+      try {
+        const createdFlag = await window.PrepifyStudentDB.submitQuestionFlag({
+          studentId: studentState.session.id,
+          questionId: q.id,
+          assignmentId: t.assignmentId,
+          issueText
+        });
+        studentState.flags.unshift(createdFlag);
+        renderStudentFlagsTab();
+        flagModalEl.classList.add('hidden');
+        alert('Flag submitted! You can track your teacher’s response in the Flagged Questions tab.');
+      } catch (err) {
+        alert('Could not submit flag: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Submit Flag';
+      }
+    });
+
     async function refreshStudentWorkspace() {
       const workspace = await window.PrepifyStudentDB.loadStudentWorkspace(studentState.session);
       studentState.questions = workspace.questions;
@@ -1249,7 +1409,9 @@
       studentState.assignments = workspace.assignments;
       studentState.completedAssignments = workspace.completedAssignments;
       studentState.stats = workspace.stats;
-
+      studentState.flags = workspace.flags || [];
+      
+      renderStudentFlagsTab();
       renderStudentTestsSection();
       renderMyProgressTab();
     }

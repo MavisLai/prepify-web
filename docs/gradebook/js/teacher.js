@@ -101,13 +101,17 @@
       { data: studentRows, error: studErr },
       { data: questionRows, error: qErr },
       { data: attemptRows, error: attErr },
-      { data: assignmentRows, error: assignErr }
+      { data: assignmentRows, error: assignErr },
+      { data: flagRows, error: flagErr }
     ] = await Promise.all([
       sb.from('classes').select('*').order('created_at', { ascending: true }),
       sb.from('students').select('*').order('created_at', { ascending: true }),
       sb.from('questions').select('*').order('created_at', { ascending: false }),
       sb.from('student_attempts').select('*, assignments(title), questions(topic, subject, prompt)').order('created_at', { ascending: false }),
-      sb.from('assignments').select('*').order('created_at', { ascending: false })
+      sb.from('assignments').select('*').order('created_at', { ascending: false }),
+      sb.from('question_flags')
+        .select('*, students(id, name, username), assignments(id, title)')
+        .order('created_at', { ascending: false })
     ]);
 
     if (classErr) throw classErr;
@@ -115,6 +119,7 @@
     if (qErr) throw qErr;
     if (attErr) throw attErr;
     if (assignErr) throw assignErr;
+    if (flagErr) throw flagErr;
 
     const attempts = attemptRows || [];
     const rawStudents = studentRows || [];
@@ -199,6 +204,7 @@
         name: s.name,
         username: s.username,
         classId: s.class_id,
+        flags: flagRows || [],
         className: classNameById.get(s.class_id) || 'Unassigned',
         grade: s.grade || 'Grade 8',
         results: {
@@ -564,6 +570,23 @@
     return true;
   }
 
+  async function resolveQuestionFlag(flagId, status, teacherNote = '') {
+    const sb = getClient();
+    const { data, error } = await sb
+      .from('question_flags')
+      .update({
+        status,
+        teacher_note: String(teacherNote || '').trim(),
+        resolved_at: new Date().toISOString()
+      })
+      .eq('id', flagId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
   window.PrepifyTeacherDB = {
     initTeacherSession,
     updateInstructorName,
@@ -580,6 +603,7 @@
     createTestAssignment,
     archiveAssignment,
     reassignAssignment,
-    permanentlyDeleteAssignment
+    permanentlyDeleteAssignment,
+    resolveQuestionFlag
   };
 })();

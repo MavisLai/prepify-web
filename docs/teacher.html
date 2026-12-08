@@ -366,6 +366,9 @@
       <button type="button" class="studio-tab" data-target="bankHealthPanel">
         <span class="nav-dot"></span> Bank Health
       </button>
+      <button type="button" class="studio-tab" data-target="flaggedReviewPanel">
+        <span class="nav-dot"></span> Flagged Questions
+      </button>
 
       <span class="sidebar-group-label">PREFERENCES</span>
       <button type="button" class="studio-tab" data-target="settingsPanel">
@@ -1029,6 +1032,84 @@
       </section>
 
       <!-- =========================================================
+           PANEL: FLAGGED QUESTIONS REVIEW
+      ========================================================= -->
+      <section id="flaggedReviewPanel" class="studio-panel hidden">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.35rem;">
+            <h3>Student-Flagged Questions</h3>
+            <span class="badge" id="teacherPendingFlagsBadge">0 pending</span>
+          </div>
+          <p class="card-subtitle">
+            Review issues reported by students. Click <strong>Accept &amp; Edit Question</strong> to fix the question and optionally send a note back to the student, or <strong>Reject</strong> to keep the question as-is.
+          </p>
+          <div id="teacherFlagsList" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+       ACCEPT FLAG & EDIT QUESTION MODAL
+  ========================================================= -->
+  <div id="acceptFlagEditModal" class="qb-modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="card qb-modal-card" style="max-width: 680px; max-height: 90vh; overflow-y: auto;">
+      <div class="qb-modal-header">
+        <div>
+          <span class="section-tag" id="acceptFlagModalSub">Accept Flag &amp; Update Question</span>
+          <h3 id="acceptFlagModalTitle">Edit Flagged Question</h3>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="closeAcceptFlagModalBtn">✕ Close</button>
+      </div>
+
+      <div id="acceptFlagStudentIssueBox" style="margin:0.75rem 0; padding:0.7rem 0.9rem; border-radius:8px; background:var(--t-sub-alt, #f4f3ee); border:1px solid var(--t-border, #d8d6ce);"></div>
+
+      <form id="acceptFlagEditForm">
+        <input type="hidden" id="acceptFlagIdInput" value="" />
+        <input type="hidden" id="acceptFlagQuestionIdInput" value="" />
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="afSubject">Subject</label>
+            <select id="afSubject" required>
+              <option value="Math">Math</option>
+              <option value="ELA">ELA</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="afTopic">Topic</label>
+            <input type="text" id="afTopic" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="afPrompt">Question Prompt</label>
+          <textarea id="afPrompt" rows="3" required></textarea>
+        </div>
+
+        <div id="afDynamicOptionsBox" class="answer-config-box" style="margin-bottom:0.85rem;"></div>
+
+        <div class="form-group">
+          <label for="afExplanation">Explanation</label>
+          <textarea id="afExplanation" rows="2" required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="afTeacherNote">Additional Message to Student <span class="optional-label">(optional — shown on their Flagged Questions tab)</span></label>
+          <textarea
+            id="afTeacherNote"
+            rows="2"
+            placeholder="e.g., Good catch! I fixed the typo in choice B."
+          ></textarea>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1rem;">
+          <button type="button" class="btn btn-outline" id="cancelAcceptFlagBtn">Cancel</button>
+          <button type="submit" class="btn btn-gold" id="confirmAcceptFlagBtn">Save Edit &amp; Accept Flag</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+      <!-- =========================================================
            PANEL 6: SETTINGS
       ========================================================= -->
       <section id="settingsPanel" class="studio-panel hidden">
@@ -1223,6 +1304,10 @@
       settingsPanel: {
         title: 'Settings',
         subtitle: 'Manage your instructor display name and workspace appearance.'
+      },
+      flaggedReviewPanel: {
+        title: 'Flagged Questions',
+        subtitle: 'Review student-reported question issues, edit flagged items, or accept/reject reports.'
       }
     };
 
@@ -1601,6 +1686,236 @@
       themeCards.forEach(card => card.classList.toggle('active', card.dataset.themeValue === themeName));
       localStorage.setItem('prepify_teacher_theme', themeName);
     }
+
+    function renderTeacherFlagsPanel() {
+      const listEl = document.getElementById('teacherFlagsList');
+      const badgeEl = document.getElementById('teacherPendingFlagsBadge');
+      const flags = state.flags || [];
+      const pendingCount = flags.filter(f => f.status === 'pending').length;
+
+      badgeEl.textContent = `${pendingCount} pending`;
+
+      if (flags.length === 0) {
+        listEl.innerHTML = `<p class="item-meta">No questions have been flagged by students yet.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = flags.map(f => {
+        const q = state.questionBank.find(item => item.id === f.question_id);
+        const studentName = f.students?.name || 'Student';
+        const studentUser = f.students?.username ? ` (@${f.students.username})` : '';
+        const testTitle = f.assignments?.title ? ` • Test: ${f.assignments.title}` : '';
+        const dateStr = f.created_at ? new Date(f.created_at).toLocaleDateString() : '';
+
+        const status = (f.status || 'pending').toLowerCase();
+        const statusLabel = status === 'accepted'
+          ? 'Accepted'
+          : status === 'rejected'
+            ? 'Rejected'
+            : 'Pending';
+        const statusPillClass = status === 'accepted'
+          ? 'pill-math'
+          : status === 'rejected'
+            ? 'pill-diff-hard'
+            : 'pill-ela';
+
+        const noteBlock = (status === 'accepted' && f.teacher_note)
+          ? `<p class="item-meta" style="margin-top:0.45rem;"><strong>Sent Note to Student:</strong> ${f.teacher_note}</p>`
+          : '';
+
+        return `
+          <div class="test-mgmt-item" style="display:block;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.85rem; flex-wrap:wrap;">
+              <div style="flex:1; min-width:260px;">
+                <div style="display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center; margin-bottom:0.4rem;">
+                  <span class="qb-pill ${statusPillClass}">${statusLabel}</span>
+                  ${q ? `<span class="qb-pill ${q.subject === 'Math' ? 'pill-math' : 'pill-ela'}">${q.subject}</span>` : ''}
+                  ${q ? `<span class="tag">${q.topic}</span>` : ''}
+                  <span class="tag">ID: ${f.question_id}</span>
+                </div>
+
+                <p class="item-meta" style="margin-bottom:0.45rem;">
+                  Flagged by <strong>${studentName}</strong>${studentUser}${testTitle}${dateStr ? ' • ' + dateStr : ''}
+                </p>
+
+                <div style="padding:0.6rem 0.8rem; border-radius:8px; background:var(--t-sub-alt, #f4f3ee); border:1px solid var(--t-border, #e2e0d8); margin-bottom:0.55rem;">
+                  <strong style="font-size:0.84rem;">Student Issue Report:</strong>
+                  <p style="margin:0.2rem 0 0; font-size:0.92rem;">${f.issue_text}</p>
+                </div>
+
+                <div style="padding:0.6rem 0.8rem; border-radius:8px; border:1px dashed var(--t-border, #d8d6ce);">
+                  <strong style="font-size:0.84rem;">Attached Question:</strong>
+                  <p style="margin:0.2rem 0 0; font-size:0.92rem;">${q ? q.prompt : '(Question was deleted from bank)'}</p>
+                </div>
+
+                ${noteBlock}
+              </div>
+
+              <div class="test-mgmt-actions">
+                ${q ? `
+                  <button type="button" class="btn btn-gold btn-sm" onclick="openAcceptFlagModal('${f.id}')">
+                    Accept &amp; Edit Question
+                  </button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="editQuestion('${q.id}')">
+                    Open in Builder
+                  </button>
+                ` : ''}
+                ${status !== 'rejected' ? `
+                  <button type="button" class="btn btn-danger-outline btn-sm" onclick="handleRejectFlag('${f.id}')">
+                    Reject
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.handleRejectFlag = async function(flagId) {
+      if (!confirm('Reject this flag without editing the question?')) return;
+      try {
+        await window.PrepifyTeacherDB.resolveQuestionFlag(flagId, 'rejected', '');
+        const flag = state.flags.find(f => f.id === flagId);
+        if (flag) {
+          flag.status = 'rejected';
+          flag.teacher_note = '';
+        }
+        renderTeacherFlagsPanel();
+      } catch (err) {
+        alert('Could not reject flag: ' + err.message);
+      }
+    };
+
+    const acceptFlagModal = document.getElementById('acceptFlagEditModal');
+
+    window.openAcceptFlagModal = function(flagId) {
+      const flag = state.flags.find(f => f.id === flagId);
+      if (!flag) return;
+      const q = state.questionBank.find(item => item.id === flag.question_id);
+      if (!q) {
+        alert('This question no longer exists in the Question Bank.');
+        return;
+      }
+
+      document.getElementById('acceptFlagIdInput').value = flag.id;
+      document.getElementById('acceptFlagQuestionIdInput').value = q.id;
+      document.getElementById('acceptFlagModalSub').textContent = `Question ID: ${q.id} • Flagged by ${flag.students?.name || 'Student'}`;
+      document.getElementById('acceptFlagStudentIssueBox').innerHTML = `
+        <strong style="font-size:0.85rem;">Student Issue:</strong>
+        <p style="margin:0.2rem 0 0; font-size:0.92rem;">${flag.issue_text}</p>
+      `;
+
+      document.getElementById('afSubject').value = q.subject;
+      document.getElementById('afTopic').value = q.topic;
+      document.getElementById('afPrompt').value = q.prompt;
+      document.getElementById('afExplanation').value = q.explanation || '';
+      document.getElementById('afTeacherNote').value = flag.teacher_note || '';
+
+      const optsBox = document.getElementById('afDynamicOptionsBox');
+      if (q.type === 'multiple_choice' || q.type === 'multiple_response') {
+        const inputType = q.type === 'multiple_choice' ? 'radio' : 'checkbox';
+        const opts = q.config?.options || ['', '', '', ''];
+        optsBox.innerHTML = `
+          <span class="config-section-title">Answer Choices</span>
+          <div class="options-grid">
+            ${opts.map((opt, idx) => {
+              const isChecked = q.type === 'multiple_choice'
+                ? q.config?.correctIndex === idx
+                : (q.config?.correctIndices || []).includes(idx);
+              return `
+                <div class="choice-input-row">
+                  <input type="${inputType}" name="afCorrectChoice" value="${idx}" ${isChecked ? 'checked' : ''} />
+                  <input type="text" id="afOptText_${idx}" value="${String(opt).replace(/"/g, '&quot;')}" required />
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (q.type === 'fill_in_blank') {
+        optsBox.innerHTML = `
+          <span class="config-section-title">Accepted Answer(s)</span>
+          <input type="text" id="afFibInput" value="${String(q.config?.acceptedAnswers || '').replace(/"/g, '&quot;')}" style="width:100%; padding:0.6rem;" required />
+        `;
+      } else {
+        optsBox.innerHTML = `
+          <p class="item-meta" style="margin:0;">
+            This is a <strong>${QUESTION_TYPE_LABELS[q.type]}</strong> item. You can update the prompt/explanation here, or click <strong>Open in Builder</strong> to adjust interactive fields.
+          </p>
+        `;
+      }
+
+      acceptFlagModal.classList.remove('hidden');
+    };
+
+    function closeAcceptFlagModal() {
+      acceptFlagModal.classList.add('hidden');
+    }
+
+    document.getElementById('closeAcceptFlagModalBtn').addEventListener('click', closeAcceptFlagModal);
+    document.getElementById('cancelAcceptFlagBtn').addEventListener('click', closeAcceptFlagModal);
+
+    document.getElementById('acceptFlagEditForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const flagId = document.getElementById('acceptFlagIdInput').value;
+      const qid = document.getElementById('acceptFlagQuestionIdInput').value;
+      const q = state.questionBank.find(item => item.id === qid);
+      if (!q) return;
+
+      const updatedConfig = JSON.parse(JSON.stringify(q.config || {}));
+      if (q.type === 'multiple_choice') {
+        updatedConfig.options = (updatedConfig.options || [0, 1, 2, 3]).map((_, idx) =>
+          document.getElementById(`afOptText_${idx}`)?.value.trim() || ''
+        );
+        const picked = document.querySelector('input[name="afCorrectChoice"]:checked');
+        updatedConfig.correctIndex = picked ? parseInt(picked.value, 10) : 0;
+      } else if (q.type === 'multiple_response') {
+        updatedConfig.options = (updatedConfig.options || [0, 1, 2, 3]).map((_, idx) =>
+          document.getElementById(`afOptText_${idx}`)?.value.trim() || ''
+        );
+        updatedConfig.correctIndices = Array.from(
+          document.querySelectorAll('input[name="afCorrectChoice"]:checked')
+        ).map(cb => parseInt(cb.value, 10));
+      } else if (q.type === 'fill_in_blank') {
+        updatedConfig.acceptedAnswers = document.getElementById('afFibInput')?.value.trim() || '';
+      }
+
+      const updatedQuestion = {
+        ...q,
+        subject: document.getElementById('afSubject').value,
+        topic: document.getElementById('afTopic').value.trim() || q.topic,
+        prompt: document.getElementById('afPrompt').value.trim(),
+        explanation: document.getElementById('afExplanation').value.trim(),
+        config: updatedConfig
+      };
+
+      const teacherNote = document.getElementById('afTeacherNote').value.trim();
+      const btn = document.getElementById('confirmAcceptFlagBtn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      try {
+        await window.PrepifyTeacherDB.upsertQuestion(updatedQuestion);
+        await window.PrepifyTeacherDB.resolveQuestionFlag(flagId, 'accepted', teacherNote);
+
+        const qIdx = state.questionBank.findIndex(item => item.id === qid);
+        if (qIdx >= 0) state.questionBank[qIdx] = updatedQuestion;
+
+        const flagObj = state.flags.find(f => f.id === flagId);
+        if (flagObj) {
+          flagObj.status = 'accepted';
+          flagObj.teacher_note = teacherNote;
+        }
+
+        closeAcceptFlagModal();
+        renderAll();
+      } catch (err) {
+        alert('Error saving changes: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Edit & Accept Flag';
+      }
+    });
 
     function loadSettings() {
       const savedName = localStorage.getItem('prepify_instructor_name') || 'Instructor';
@@ -3386,6 +3701,7 @@
       renderStudentResults();
       renderQuestionBankTable();
       renderBankHealth();
+      renderTeacherFlagsPanel();
     }
 
     (async function bootTeacherStudio() {
@@ -3406,6 +3722,7 @@
           state.students = liveData.students;
           state.questionBank = liveData.questions;
           state.assignments = liveData.assignments || [];
+          state.flags = liveData.flags || [];
         }
       } catch (err) {
         console.error('Failed to load workspace data:', err);
